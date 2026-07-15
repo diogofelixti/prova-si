@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prova — Introdução aos Sistemas de Informação</title>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<style>
+  :root {
+    --orange: #F57C20;
+    --orange-dim: #c9631a;
+    --radius: 12px;
+    --maxw: 860px;
+  }
+  /* ===== DARK (default) ===== */
+  html[data-theme="dark"] {
+    --bg: #0e0e0e;
+    --surface: #1a1a1a;
+    --surface-2: #232323;
+    --border: #333;
+    --text: #f2f2f2;
+    --text-dim: #a5a5a5;
+    --input-bg: #141414;
+    --correct-bg: #14331f;
+    --correct-border: #2e7d4f;
+    --wrong-bg: #3a1414;
+    --wrong-border: #b3402e;
+  }
+  /* ===== LIGHT ===== */
+  html[data-theme="light"] {
+    --bg: #f4f4f5;
+    --surface: #ffffff;
+    --surface-2: #f0f0f2;
+    --border: #dcdce0;
+    --text: #1a1a1a;
+    --text-dim: #666;
+    --input-bg: #ffffff;
+    --correct-bg: #e4f6ea;
+    --correct-border: #2e7d4f;
+    --wrong-bg: #fbe6e2;
+    --wrong-border: #b3402e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: Arial, Calibri, "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+    transition: background .25s, color .25s;
+  }
+  .wrap { max-width: var(--maxw); margin: 0 auto; padding: 24px 18px 80px; }
+
+  /* Top bar */
+  .topbar {
+    position: sticky; top: 0; z-index: 50;
+    background: var(--surface);
+    border-bottom: 2px solid var(--orange);
+    padding: 0;
+  }
+  .topbar-inner {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 18px;
+  }
+  /* barra de progresso colada ao menu */
+  #topProgress { height: 5px; background: var(--surface-2); width: 100%; }
+  #topProgress > div {
+    height: 100%; width: 0; background: var(--orange);
+    transition: width .3s; border-radius: 0 3px 3px 0;
+  }
+  #topProgress.hidden { display: none; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: bold; }
+  .brand .dot { width: 14px; height: 14px; border-radius: 4px; background: var(--orange); }
+  .brand small { font-weight: normal; color: var(--text-dim); display: block; font-size: .72rem; }
+  .topbar-right { display: flex; align-items: center; gap: 14px; }
+  #timer {
+    font-variant-numeric: tabular-nums; font-weight: bold; font-size: 1.05rem;
+    padding: 6px 12px; border-radius: 8px; background: var(--surface-2);
+    border: 1px solid var(--border);
+  }
+  #timer.warn { color: #fff; background: var(--orange); border-color: var(--orange); }
+  #timer.danger { animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { opacity: .55; } }
+  .theme-btn {
+    cursor: pointer; background: var(--surface-2); border: 1px solid var(--border);
+    color: var(--text); border-radius: 8px; padding: 6px 10px; font-size: .95rem;
+  }
+
+  h1 { font-size: 1.5rem; margin-bottom: 4px; }
+  h2 { color: var(--orange); font-size: 1.15rem; margin: 30px 0 6px; }
+  .sub { color: var(--text-dim); font-size: .9rem; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 22px; margin-top: 16px;
+  }
+
+  /* Login */
+  .login-wrap { max-width: 420px; margin: 8vh auto 0; text-align: center; }
+  .login-wrap .logo-badge {
+    width: 60px; height: 60px; border-radius: 16px; background: var(--orange);
+    margin: 0 auto 18px; display: flex; align-items: center; justify-content: center;
+    font-size: 1.7rem; color: #111; font-weight: bold;
+  }
+  input[type="text"], input[type="password"], textarea {
+    width: 100%; background: var(--input-bg); border: 1px solid var(--border);
+    color: var(--text); border-radius: 8px; padding: 12px 14px; font-size: 1rem;
+    font-family: inherit; margin-top: 8px;
+  }
+  input:focus, textarea:focus { outline: 2px solid var(--orange); border-color: var(--orange); }
+  textarea { resize: vertical; min-height: 90px; }
+  .case-area textarea { min-height: 140px; }
+
+  .btn {
+    background: var(--orange); color: #111; border: none; font-weight: bold;
+    padding: 13px 22px; border-radius: 8px; font-size: 1rem; cursor: pointer;
+    font-family: inherit; transition: background .2s;
+  }
+  .btn:hover { background: var(--orange-dim); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn-block { width: 100%; margin-top: 14px; }
+
+  .err-msg { color: #e05a3f; font-size: .9rem; margin-top: 10px; min-height: 20px; }
+
+  /* Questions */
+  .q { margin-bottom: 22px; padding-bottom: 4px; }
+  .q:not(:last-child) { border-bottom: 1px dashed var(--border); padding-bottom: 20px; }
+  .q-num {
+    display: inline-block; background: var(--orange); color: #111; font-weight: bold;
+    border-radius: 6px; padding: 1px 9px; font-size: .82rem; margin-right: 8px;
+  }
+  .q-text { font-weight: bold; margin-bottom: 10px; }
+  .q-meta { color: var(--text-dim); font-size: .78rem; font-weight: normal; }
+
+  .opt {
+    display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px;
+    border: 1px solid var(--border); border-radius: 8px; margin-top: 8px; cursor: pointer;
+    background: var(--input-bg); transition: border-color .15s, background .15s;
+  }
+  .opt:hover { border-color: var(--orange); }
+  .opt input { margin-top: 3px; accent-color: var(--orange); }
+  .opt.correct { background: var(--correct-bg); border-color: var(--correct-border); }
+  .opt.wrong { background: var(--wrong-bg); border-color: var(--wrong-border); }
+
+  .case-box {
+    background: var(--surface-2); border-left: 4px solid var(--orange);
+    border-radius: 8px; padding: 16px 18px; margin: 12px 0 18px;
+  }
+  .case-box p { margin-bottom: 10px; }
+  .case-box p:last-child { margin-bottom: 0; }
+  .case-label { font-weight: bold; margin: 14px 0 2px; }
+
+  .progress-line { height: 5px; background: var(--surface-2); border-radius: 3px; overflow: hidden; margin-top: 14px; }
+  .progress-line > div { height: 100%; background: var(--orange); width: 0; transition: width .3s; }
+
+  /* Result */
+  .score-big { font-size: 2.6rem; font-weight: bold; color: var(--orange); }
+  .badge { display: inline-block; padding: 3px 12px; border-radius: 20px; font-size: .82rem; font-weight: bold; }
+  .badge.ok { background: var(--correct-bg); color: #3ec07a; border: 1px solid var(--correct-border); }
+
+  .hidden { display: none !important; }
+  .note-inline { font-size: .82rem; color: var(--text-dim); margin-top: 6px; }
+  .foot { text-align: center; color: var(--text-dim); font-size: .8rem; margin-top: 40px; }
+  .foot-thumb {
+    display: block; width: 100px; margin: 12px auto 24px;
+    border-radius: 14px; border: 1px solid var(--border);
+  }
+
+  /* Intro / orientações */
+  .intro-wrap { max-width: 720px; margin: 24px auto 0; }
+  .intro-wrap h1 { font-size: 1.6rem; }
+  .orient-list { list-style: none; margin: 8px 0; }
+  .orient-list li {
+    display: flex; gap: 12px; align-items: flex-start;
+    padding: 12px 0; border-bottom: 1px dashed var(--border);
+  }
+  .orient-list li:last-child { border-bottom: none; }
+  .orient-list .ic {
+    flex: 0 0 34px; height: 34px; border-radius: 9px; background: var(--surface-2);
+    border: 1px solid var(--border); display: flex; align-items: center;
+    justify-content: center; font-size: 1.1rem;
+  }
+  .orient-list .txt strong { display: block; margin-bottom: 1px; }
+  .orient-list .txt span { color: var(--text-dim); font-size: .9rem; }
+  .save-callout {
+    background: var(--surface-2); border: 1px solid var(--orange);
+    border-radius: 10px; padding: 14px 16px; margin-top: 8px;
+  }
+  .save-callout strong { color: var(--orange); }
+  .resume-banner {
+    background: var(--surface-2); border-left: 4px solid var(--orange);
+    border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; font-size: .92rem;
+  }
+  .exam-grid { display: flex; gap: 10px; flex-wrap: wrap; margin: 6px 0 4px; }
+  .exam-chip {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 20px;
+    padding: 5px 14px; font-size: .85rem; font-weight: bold;
+  }
+  .exam-chip span { color: var(--orange); }
+</style>
+</head>
+<body>
+
+<!-- ============ TOP BAR ============ -->
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span class="dot"></span>
+      <div>Prova — Sistemas de Informação
+        <small>Curso Técnico em Informática</small>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span id="timer" class="hidden">--:--</span>
+      <button class="theme-btn" id="themeToggle" title="Alternar tema">🌙</button>
+    </div>
+  </div>
+  <div id="topProgress" class="hidden"><div></div></div>
+</div>
+
+<!-- ============ LOGIN ============ -->
+<section id="loginView">
+  <div class="login-wrap">
+    <div class="logo-badge">SI</div>
+    <h1>Acesso à Prova</h1>
+    <p class="sub">Digite a senha individual entregue pelo professor.</p>
+    <div class="card" style="margin-top:22px;">
+      <input type="password" id="pwInput" placeholder="Sua senha" autocomplete="off" onkeydown="if(event.key==='Enter')tryLogin()">
+      <button class="btn btn-block" onclick="tryLogin()">Entrar na prova</button>
+      <div class="err-msg" id="loginErr"></div>
+    </div>
+    <p class="note-inline" style="margin-top:18px;">
+      Ao entrar, o cronômetro é iniciado e não pode ser pausado.<br>
+      A prova só pode ser enviada uma vez.
+    </p>
+  </div>
+</section>
+
+<!-- ============ INTRO / ORIENTAÇÕES ============ -->
+<section id="introView" class="hidden">
+  <div class="intro-wrap">
+    <h1>Antes de começar</h1>
+    <p class="sub">Aluno(a): <strong id="introName">—</strong></p>
+
+    <div id="resumeBanner" class="resume-banner hidden"></div>
+
+    <div class="card">
+      <p style="margin-bottom:6px;"><strong>Sobre esta prova</strong></p>
+      <div class="exam-grid">
+        <span class="exam-chip"><span>10</span> objetivas · 35 pts</span>
+        <span class="exam-chip"><span>5</span> dissertativas · 35 pts</span>
+        <span class="exam-chip"><span>1</span> case prático · 30 pts</span>
+      </div>
+      <p class="note-inline">Conteúdo: todas as aulas do curso (Aulas 01 a 07). Total: 100 pontos.</p>
+
+      <ul class="orient-list">
+        <li><div class="ic">⏱️</div><div class="txt"><strong>Tempo: 1 hora e 30 minutos</strong>
+          <span>O cronômetro começa assim que você iniciar e não pode ser pausado. Ao esgotar, a prova é enviada automaticamente com o que estiver preenchido.</span></div></li>
+        <li><div class="ic">📝</div><div class="txt"><strong>Como responder</strong>
+          <span>Objetivas: marque uma alternativa. Dissertativas e case: escreva nos campos de texto. No case, você escolhe entre SQL ou MongoDB e justifica.</span></div></li>
+        <li><div class="ic">📤</div><div class="txt"><strong>Envio único</strong>
+          <span>A prova só pode ser enviada uma vez. Depois de finalizar, não é possível refazer nem reabrir. Confira tudo antes de enviar.</span></div></li>
+        <li><div class="ic">✅</div><div class="txt"><strong>Correção</strong>
+          <span>As 10 objetivas são corrigidas na hora e você vê sua nota parcial. As dissertativas e o case são corrigidos depois pelo professor.</span></div></li>
+      </ul>
+
+      <div class="save-callout">
+        <strong>💾 Suas respostas são salvas automaticamente</strong>
+        <p style="margin-top:6px;font-size:.92rem;">Conforme você preenche, tudo fica guardado <strong>neste computador e neste navegador</strong>. Se a página recarregar, travar ou você fechar a aba sem querer, é só entrar de novo com sua senha: suas respostas voltam e o cronômetro continua de onde parou (ele não reinicia).</p>
+        <p style="margin-top:8px;font-size:.92rem;color:var(--text-dim);">Atenção: como o salvamento é neste computador, <strong>não troque de máquina</strong> no meio da prova — o rascunho não vai junto. E limpar os dados do navegador apaga o rascunho.</p>
+      </div>
+
+      <button class="btn btn-block" id="startBtn" onclick="beginExam()" style="margin-top:18px;font-size:1.05rem;padding:15px;">
+        <span id="startBtnLabel">Iniciar prova e cronômetro</span>
+      </button>
+    </div>
+    <div class="foot">
+      Boa prova!
+      <img src="miniatura_boa_prova.png" alt="Boa prova!" class="foot-thumb">
+    </div>
+  </div>
+</section>
+
+<!-- ============ EXAM ============ -->
+<section id="examView" class="hidden">
+  <div class="wrap">
+    <h1>Avaliação — Introdução aos Sistemas de Informação</h1>
+    <p class="sub">Aluno(a): <strong id="studentName">—</strong> · 10 objetivas + 5 dissertativas + 1 case · Total: 100 pontos</p>
+
+    <form id="examForm" onsubmit="return false;">
+      <!-- PARTE I -->
+      <h2>Parte I — Questões objetivas <span class="q-meta">(35 pts · 3,5 cada · correção automática)</span></h2>
+      <div class="card" id="mcContainer"></div>
+
+      <!-- PARTE II -->
+      <h2>Parte II — Questões dissertativas <span class="q-meta">(35 pts · 7 cada)</span></h2>
+      <div class="card" id="writtenContainer"></div>
+
+      <!-- PARTE III -->
+      <h2>Parte III — Case prático <span class="q-meta">(30 pts)</span></h2>
+      <div class="card">
+        <div class="case-box">
+          <p><strong>Cenário — AutoPeças Veloz.</strong> A AutoPeças Veloz é uma distribuidora que vende peças para oficinas mecânicas. Hoje ela controla tudo em planilhas separadas por setor (Vendas, Estoque, Financeiro), o que gera retrabalho, erros e informação duplicada. A direção decidiu implantar um sistema de informação com um banco de dados de verdade e contratou <strong>você</strong> como responsável técnico.</p>
+          <p>Há um detalhe importante: além dos dados tradicionais de clientes, pedidos e peças, a Veloz quer registrar, para cada peça, uma <strong>ficha técnica que varia muito de um tipo de peça para outro</strong> — um pneu tem medidas e índice de carga; um filtro de óleo tem compatibilidade com modelos de motor; uma bateria tem amperagem e voltagem. Cada categoria de peça tem campos completamente diferentes.</p>
+        </div>
+
+        <div class="case-area">
+          <p class="case-label">a) Identifique 2 regras de negócio da AutoPeças Veloz. <span class="q-meta">(6 pts)</span></p>
+          <textarea id="case_a" placeholder="Regra 1... / Regra 2..."></textarea>
+
+          <p class="case-label">b) Escolha a tecnologia do banco de dados e justifique. <span class="q-meta">(12 pts)</span></p>
+          <div class="opt"><input type="radio" name="case_tech" value="SQL" id="techSQL"><label for="techSQL">Relacional (SQL)</label></div>
+          <div class="opt"><input type="radio" name="case_tech" value="MongoDB" id="techMongo"><label for="techMongo">NoSQL (MongoDB)</label></div>
+          <textarea id="case_b" placeholder="Por que você escolheu essa tecnologia? Cite pelo menos dois argumentos técnicos vistos em aula (setores integrados, fichas técnicas variáveis, tipo de consulta...)."></textarea>
+
+          <p class="case-label">c) Modele a solução na tecnologia escolhida. <span class="q-meta">(8 pts)</span></p>
+          <p class="note-inline">Se escolheu SQL: 3 tabelas com PK e FK (justifique cada FK com uma regra). Se escolheu MongoDB: 2 coleções + um documento de exemplo em JSON, explicando as fichas técnicas variáveis.</p>
+          <textarea id="case_c" placeholder="Sua modelagem..."></textarea>
+
+          <p class="case-label">d) Qual problema das planilhas sua solução resolve? <span class="q-meta">(4 pts)</span></p>
+          <p class="note-inline">Use o conceito de silo de informação ou redundância.</p>
+          <textarea id="case_d" placeholder="Sua resposta..."></textarea>
+        </div>
+      </div>
+
+      <button class="btn btn-block" id="submitBtn" onclick="confirmSubmit()" style="margin-top:24px; font-size:1.1rem; padding:16px;">
+        Finalizar e enviar prova
+      </button>
+      <p class="note-inline" style="text-align:center;">Confira suas respostas antes de enviar. O envio é definitivo.</p>
+    </form>
+  </div>
+</section>
+
+<!-- ============ RESULT ============ -->
+<section id="resultView" class="hidden">
+  <div class="wrap">
+    <div class="card" style="text-align:center;">
+      <span class="badge ok">Prova enviada ✓</span>
+      <h1 style="margin-top:14px;">Respostas registradas</h1>
+      <p class="sub" id="resultName">—</p>
+      <div style="margin:22px 0;">
+        <div class="sub">Nota parcial (apenas objetivas)</div>
+        <div class="score-big"><span id="mcScore">0</span> / 35</div>
+        <div class="sub"><span id="mcHits">0</span> de 10 questões objetivas corretas</div>
+      </div>
+      <p class="note-inline">As questões dissertativas e o case prático serão corrigidos manualmente pelo professor.<br>Suas respostas foram enviadas por e-mail ao professor.</p>
+      <div id="emailStatus" class="note-inline" style="margin-top:14px;"></div>
+    </div>
+
+    <h2>Revisão das objetivas</h2>
+    <div class="card" id="reviewContainer"></div>
+    <p class="foot">Você já enviou esta prova. Não é possível reenviar.</p>
+  </div>
+</section>
+
+<script>
+/* =====================================================================
+   CONFIG — EmailJS (placeholders; plugar chaves reais depois da aprovação)
+   ===================================================================== */
+const EMAILJS_PUBLIC_KEY  = "UN6JGzVosHy53QCUJ";
+const EMAILJS_SERVICE_ID  = "service_d3aqfjg";
+const EMAILJS_TEMPLATE_ID = "template_2sofgvs";
+const EMAIL_ENABLED = true; // chaves plugadas
+
+/* =====================================================================
+   CONFIG — Prova
+   ===================================================================== */
+const EXAM_MINUTES = 90; // duração; ajustável
+
+/* Senhas dos alunos — HASH (SHA-256).
+   Protótipo: senhas de exemplo abaixo. Trocar pelos alunos reais depois.
+   Senhas de exemplo em texto: aluno1 / aluno2 / aluno3 ... (veja tabela no chat) */
+const STUDENTS = [
+  { name: "Angelo Rusch Giovanini",          hash: "59ca46f690f160780b89535651873331fd853ed92fa82e1d95a1b3a0914ab10e" },
+  { name: "Daniel Bitencourt Machado",       hash: "8b2317c1629b4a31c7e6a5033377e38f8ab116d93861903f1abd8af2807f4c14" },
+  { name: "João Henrique Dutra da Silveira", hash: "08c802059cf549b46fbb20fd7d900f42b13f946cc96689800f09ba947c919a34" },
+  { name: "João Vitor Franco",               hash: "1f05815979c8dadccb7df42670eeac17dded34d177b5c34316f47fb6c65e910c" },
+  { name: "Luiz Fernando Hoff Paludo",       hash: "9769d992a310efcfbf5cd845d5899fa46e267360fb774121f734e7d7e91041f3" },
+  { name: "Thiago Baierle de Oliveira",      hash: "180e7776697e47e538d80d889605bfc2e4d82c556ad1148261129d0627cace8c" },
+];
+
+/* =====================================================================
+   QUESTÕES
+   ===================================================================== */
+const MC = [
+  { t:"Um sensor registra o valor \"23\". Sozinho, sem contexto, esse valor é um exemplo de:",
+    o:["Conhecimento","Dado","Informação","Feedback"], a:1, meta:"Aula 01" },
+  { t:"Na pirâmide DIKW, qual é a ordem correta, de baixo para cima?",
+    o:["Informação → Dado → Conhecimento → Sabedoria","Dado → Informação → Conhecimento → Sabedoria","Dado → Conhecimento → Informação → Sabedoria","Conhecimento → Dado → Informação → Sabedoria"], a:1, meta:"Aula 01" },
+  { t:"Um sistema que gera relatórios gerenciais consolidados para gerentes de nível tático é um:",
+    o:["SPT","SIG","SAE","Nenhum — é um ERP"], a:1, meta:"Aula 02" },
+  { t:"No ciclo Entrada → Processamento → Saída → Feedback, o retorno que ajusta as próximas entradas é a fase de:",
+    o:["Entrada","Processamento","Saída","Feedback"], a:3, meta:"Aula 03" },
+  { t:"Um operador de caixa treinado para usar o sistema representa qual dos 5 componentes de um SI?",
+    o:["Hardware","Software","Pessoas","Processos"], a:2, meta:"Aula 03" },
+  { t:"O nível organizacional que toma decisões de longo prazo e não estruturadas é o:",
+    o:["Operacional","Tático","Estratégico","Transacional"], a:2, meta:"Aula 04" },
+  { t:"A principal característica de um ERP é:",
+    o:["Rodar somente na nuvem","Integrar os setores em um banco de dados único","Substituir o SGBD","Não utilizar banco de dados"], a:1, meta:"Aula 04" },
+  { t:"Em uma tabela PEDIDO, o campo id_cliente que aponta para a tabela CLIENTE é uma:",
+    o:["Chave primária","Chave estrangeira","Índice","Registro"], a:1, meta:"Aula 05" },
+  { t:"Qual comando SQL combina dados de CLIENTE e PEDIDO relacionando suas chaves?",
+    o:["SELECT ... WHERE","INSERT INTO","SELECT ... JOIN ... ON","UPDATE ... SET"], a:2, meta:"Aula 05" },
+  { t:"No MongoDB, o conjunto de documentos equivalente a uma \"tabela\" do modelo relacional é uma:",
+    o:["Row","Coleção","Chave","Query"], a:1, meta:"Aula 07" },
+];
+
+const WRITTEN = [
+  { t:"Explique com suas palavras a diferença entre dado e informação, dando um exemplo próprio de cada.", meta:"Aula 01" },
+  { t:"Cite os 5 componentes de um Sistema de Informação e dê um exemplo concreto de cada um em um supermercado.", meta:"Aula 03" },
+  { t:"O que é um silo de informação? Descreva um sintoma e uma consequência prática para a empresa.", meta:"Aula 04" },
+  { t:"Explique o que é uma chave estrangeira e por que ela ajuda a evitar redundância. Relacione com uma regra de negócio.", meta:"Aula 05" },
+  { t:"Compare o modelo relacional (SQL) com o NoSQL (MongoDB): cite duas diferenças e uma situação em que cada um seria a melhor escolha.", meta:"Aulas 05 e 07" },
+];
+
+/* =====================================================================
+   ESTADO
+   ===================================================================== */
+let currentStudent = null;
+let timerInterval = null;
+let submitted = false;
+let autosaveBound = false;
+const STORAGE_KEY   = "prova_si_status";   // marca de prova enviada (trava)
+const DRAFT_KEY     = "prova_si_draft";    // respostas em andamento
+const DEADLINE_KEY  = "prova_si_deadline"; // timestamp de término (cronômetro persistente)
+
+/* =====================================================================
+   TEMA
+   ===================================================================== */
+const themeToggle = document.getElementById("themeToggle");
+function setTheme(t) {
+  document.documentElement.setAttribute("data-theme", t);
+  themeToggle.textContent = t === "dark" ? "☀️" : "🌙";
+  try { window.__theme = t; } catch(e){}
+}
+setTheme("dark");
+themeToggle.onclick = () => {
+  const cur = document.documentElement.getAttribute("data-theme");
+  setTheme(cur === "dark" ? "light" : "dark");
+};
+
+/* =====================================================================
+   HASH (SHA-256)
+   ===================================================================== */
+async function sha256(str) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2,"0")).join("");
+}
+
+/* =====================================================================
+   LOGIN
+   ===================================================================== */
+async function tryLogin() {
+  const pw = document.getElementById("pwInput").value.trim();
+  const errEl = document.getElementById("loginErr");
+  errEl.textContent = "";
+  if (!pw) { errEl.textContent = "Digite sua senha."; return; }
+
+  // bloqueio de reenvio
+  if (localStorage.getItem(STORAGE_KEY)) {
+    errEl.textContent = "Esta prova já foi enviada neste navegador. Não é possível refazer.";
+    return;
+  }
+
+  const h = await sha256(pw);
+  const student = STUDENTS.find(s => s.hash === h);
+  if (!student) { errEl.textContent = "Senha inválida. Verifique com o professor."; return; }
+
+  currentStudent = student;
+  showIntro();
+}
+
+/* =====================================================================
+   TELA DE INTRODUÇÃO / ORIENTAÇÕES
+   ===================================================================== */
+function showIntro() {
+  document.getElementById("loginView").classList.add("hidden");
+  document.getElementById("introView").classList.remove("hidden");
+  document.getElementById("introName").textContent = currentStudent.name;
+
+  // há rascunho salvo (prova em andamento)?
+  const draft = loadDraft();
+  const hasDeadline = localStorage.getItem(DEADLINE_KEY);
+  const banner = document.getElementById("resumeBanner");
+  if (draft && hasDeadline) {
+    banner.classList.remove("hidden");
+    banner.innerHTML = "🔄 <strong>Prova em andamento encontrada.</strong> Suas respostas foram recuperadas e o cronômetro continua de onde parou.";
+    document.getElementById("startBtnLabel").textContent = "Retomar prova";
+  } else {
+    banner.classList.add("hidden");
+    document.getElementById("startBtnLabel").textContent = "Iniciar prova e cronômetro";
+  }
+  window.scrollTo(0,0);
+}
+
+/* =====================================================================
+   INÍCIO / RETOMADA DA PROVA
+   ===================================================================== */
+function beginExam() {
+  document.getElementById("introView").classList.add("hidden");
+  document.getElementById("examView").classList.remove("hidden");
+  document.getElementById("studentName").textContent = currentStudent.name;
+  document.getElementById("timer").classList.remove("hidden");
+  document.getElementById("topProgress").classList.remove("hidden");
+
+  renderQuestions();
+
+  // define ou recupera o prazo final (cronômetro persistente)
+  let deadline = parseInt(localStorage.getItem(DEADLINE_KEY) || "0", 10);
+  const now = Date.now();
+  if (!deadline || deadline <= now) {
+    deadline = now + EXAM_MINUTES * 60 * 1000;
+    localStorage.setItem(DEADLINE_KEY, String(deadline));
+  }
+
+  restoreDraft();     // repõe respostas salvas nos campos
+  bindAutosave();     // liga o salvamento automático
+  updateProgress();
+  startTimer(deadline);
+  window.scrollTo(0,0);
+}
+
+function renderQuestions() {
+  // objetivas
+  const mc = document.getElementById("mcContainer");
+  mc.innerHTML = MC.map((q,i) => `
+    <div class="q">
+      <div class="q-text"><span class="q-num">${i+1}</span>${q.t}
+        <span class="q-meta">· ${q.meta}</span></div>
+      ${q.o.map((opt,j) => `
+        <label class="opt" for="mc_${i}_${j}">
+          <input type="radio" name="mc_${i}" id="mc_${i}_${j}" value="${j}">
+          <span>${String.fromCharCode(97+j)}) ${opt}</span>
+        </label>`).join("")}
+    </div>`).join("");
+
+  // dissertativas
+  const wr = document.getElementById("writtenContainer");
+  wr.innerHTML = WRITTEN.map((q,i) => `
+    <div class="q">
+      <div class="q-text"><span class="q-num">${i+11}</span>${q.t}
+        <span class="q-meta">· ${q.meta}</span></div>
+      <textarea id="wr_${i}" placeholder="Sua resposta..."></textarea>
+    </div>`).join("");
+}
+
+/* =====================================================================
+   AUTOSAVE — salva rascunho a cada mudança
+   ===================================================================== */
+function allFields() {
+  const els = [];
+  MC.forEach((_,i)=> document.querySelectorAll(`input[name='mc_${i}']`).forEach(e=>els.push(e)));
+  WRITTEN.forEach((_,i)=> els.push(document.getElementById(`wr_${i}`)));
+  document.querySelectorAll("input[name='case_tech']").forEach(e=>els.push(e));
+  ["case_a","case_b","case_c","case_d"].forEach(id=> els.push(document.getElementById(id)));
+  return els.filter(Boolean);
+}
+
+function bindAutosave() {
+  if (autosaveBound) return;
+  allFields().forEach(el => {
+    const ev = el.type === "radio" ? "change" : "input";
+    el.addEventListener(ev, () => { saveDraft(); updateProgress(); });
+  });
+  autosaveBound = true;
+}
+
+function saveDraft() {
+  if (submitted) return;
+  const data = { mc:{}, wr:{}, case:{} };
+  MC.forEach((_,i)=>{ const s=document.querySelector(`input[name='mc_${i}']:checked`); if(s) data.mc[i]=s.value; });
+  WRITTEN.forEach((_,i)=>{ const v=document.getElementById(`wr_${i}`).value; if(v) data.wr[i]=v; });
+  const tech=document.querySelector("input[name='case_tech']:checked"); if(tech) data.case.tech=tech.value;
+  ["case_a","case_b","case_c","case_d"].forEach(id=>{ const v=document.getElementById(id).value; if(v) data.case[id]=v; });
+  try { localStorage.setItem(DRAFT_KEY, JSON.stringify(data)); } catch(e){}
+}
+
+function loadDraft() {
+  try { const r=localStorage.getItem(DRAFT_KEY); return r?JSON.parse(r):null; } catch(e){ return null; }
+}
+
+function restoreDraft() {
+  const d = loadDraft(); if(!d) return;
+  Object.entries(d.mc||{}).forEach(([i,v])=>{ const el=document.getElementById(`mc_${i}_${v}`); if(el) el.checked=true; });
+  Object.entries(d.wr||{}).forEach(([i,v])=>{ const el=document.getElementById(`wr_${i}`); if(el) el.value=v; });
+  if(d.case){
+    if(d.case.tech){ const el=document.querySelector(`input[name='case_tech'][value='${d.case.tech}']`); if(el) el.checked=true; }
+    ["case_a","case_b","case_c","case_d"].forEach(id=>{ if(d.case[id]){ const el=document.getElementById(id); if(el) el.value=d.case[id]; } });
+  }
+}
+
+function updateProgress() {
+  let total = MC.length + WRITTEN.length + 5; // +5 campos do case (a,b,tech,c,d)
+  let done = 0;
+  MC.forEach((_,i)=>{ if(document.querySelector(`input[name='mc_${i}']:checked`)) done++; });
+  WRITTEN.forEach((_,i)=>{ if(document.getElementById(`wr_${i}`).value.trim()) done++; });
+  ["case_a","case_b","case_c","case_d"].forEach(id=>{ if(document.getElementById(id).value.trim()) done++; });
+  if(document.querySelector("input[name='case_tech']:checked")) done++;
+  document.querySelector("#topProgress > div").style.width = Math.round(done/total*100)+"%";
+}
+
+/* =====================================================================
+   CRONÔMETRO
+   ===================================================================== */
+function startTimer(deadline) {
+  const el = document.getElementById("timer");
+  const tick = () => {
+    let remaining = Math.round((deadline - Date.now())/1000);
+    if (remaining < 0) remaining = 0;
+    const m = String(Math.floor(remaining/60)).padStart(2,"0");
+    const s = String(remaining%60).padStart(2,"0");
+    el.textContent = `${m}:${s}`;
+    el.classList.toggle("warn", remaining <= 300 && remaining > 60);
+    el.classList.toggle("danger", remaining <= 60);
+    if (remaining <= 0) { clearInterval(timerInterval); doSubmit(true); return; }
+  };
+  tick();
+  timerInterval = setInterval(tick, 1000);
+}
+
+/* =====================================================================
+   ENVIO
+   ===================================================================== */
+function confirmSubmit() {
+  if (submitted) return;
+  if (confirm("Finalizar e enviar a prova? Esta ação é definitiva e não pode ser desfeita.")) {
+    doSubmit(false);
+  }
+}
+
+function gradeMC() {
+  let hits = 0;
+  const detail = MC.map((q,i) => {
+    const sel = document.querySelector(`input[name='mc_${i}']:checked`);
+    const chosen = sel ? parseInt(sel.value) : -1;
+    const ok = chosen === q.a;
+    if (ok) hits++;
+    return { i, chosen, correct: q.a, ok };
+  });
+  const score = (hits * 3.5).toFixed(1).replace(".0","");
+  return { hits, score, detail };
+}
+
+function collectAnswers() {
+  const mc = MC.map((q,i)=>{
+    const sel = document.querySelector(`input[name='mc_${i}']:checked`);
+    const c = sel ? parseInt(sel.value) : -1;
+    return `Q${i+1}: ${c>=0 ? String.fromCharCode(97+c)+") "+q.o[c] : "(em branco)"}`;
+  }).join("\n");
+  const wr = WRITTEN.map((q,i)=>`Q${i+11}: ${document.getElementById(`wr_${i}`).value.trim()||"(em branco)"}`).join("\n\n");
+  const tech = document.querySelector("input[name='case_tech']:checked");
+  const caso =
+    `a) Regras de negócio:\n${document.getElementById("case_a").value.trim()||"(em branco)"}\n\n`+
+    `b) Tecnologia escolhida: ${tech?tech.value:"(não escolhida)"}\nJustificativa:\n${document.getElementById("case_b").value.trim()||"(em branco)"}\n\n`+
+    `c) Modelagem:\n${document.getElementById("case_c").value.trim()||"(em branco)"}\n\n`+
+    `d) Problema resolvido:\n${document.getElementById("case_d").value.trim()||"(em branco)"}`;
+  return { mc, wr, caso };
+}
+
+async function doSubmit(auto) {
+  if (submitted) return;
+  submitted = true;
+  clearInterval(timerInterval);
+
+  const grade = gradeMC();
+  const ans = collectAnswers();
+
+  // trava reenvio + limpa rascunho e cronômetro
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({
+    name: currentStudent.name, at: new Date().toISOString(), mcScore: grade.score
+  }));
+  localStorage.removeItem(DRAFT_KEY);
+  localStorage.removeItem(DEADLINE_KEY);
+  document.getElementById("topProgress").classList.add("hidden");
+  document.getElementById("timer").classList.add("hidden");
+
+  // e-mail (placeholder no protótipo)
+  sendEmail(grade, ans, auto);
+
+  // tela de resultado
+  showResult(grade, auto);
+}
+
+function showResult(grade, auto) {
+  document.getElementById("examView").classList.add("hidden");
+  document.getElementById("resultView").classList.remove("hidden");
+  document.getElementById("resultName").textContent =
+    currentStudent.name + (auto ? " · (enviada automaticamente — tempo esgotado)" : "");
+  document.getElementById("mcScore").textContent = grade.score;
+  document.getElementById("mcHits").textContent = grade.hits;
+
+  const rev = document.getElementById("reviewContainer");
+  rev.innerHTML = MC.map((q,i)=>{
+    const d = grade.detail[i];
+    return `<div class="q">
+      <div class="q-text"><span class="q-num">${i+1}</span>${q.t}</div>
+      ${q.o.map((opt,j)=>{
+        let cls="opt";
+        if(j===q.a) cls+=" correct";
+        else if(j===d.chosen && !d.ok) cls+=" wrong";
+        const mark = j===q.a ? " ✓" : (j===d.chosen && !d.ok ? " ✗ (sua resposta)" : "");
+        return `<div class="${cls}"><span>${String.fromCharCode(97+j)}) ${opt}${mark}</span></div>`;
+      }).join("")}
+    </div>`;
+  }).join("");
+  window.scrollTo(0,0);
+}
+
+/* =====================================================================
+   E-MAIL (EmailJS) — placeholder até plugar chaves
+   ===================================================================== */
+function sendEmail(grade, ans, auto) {
+  const statusEl = document.getElementById("emailStatus");
+  const body =
+    `PROVA — Introdução aos Sistemas de Informação\n`+
+    `Aluno: ${currentStudent.name}\n`+
+    `Enviada: ${new Date().toLocaleString("pt-BR")}${auto?" (tempo esgotado)":""}\n`+
+    `Nota objetivas (auto): ${grade.score}/35 — ${grade.hits}/10 corretas\n\n`+
+    `===== PARTE I — OBJETIVAS =====\n${ans.mc}\n\n`+
+    `===== PARTE II — DISSERTATIVAS =====\n${ans.wr}\n\n`+
+    `===== PARTE III — CASE =====\n${ans.caso}\n`;
+
+  if (!EMAIL_ENABLED) {
+    statusEl.innerHTML = "🔧 <em>Protótipo:</em> e-mail não configurado. Prévia do conteúdo no console (F12).";
+    console.log("%c[PRÉVIA DO E-MAIL AO PROFESSOR]","color:#F57C20;font-weight:bold;");
+    console.log(body);
+    return;
+  }
+
+  // biblioteca EmailJS carregou?
+  if (typeof emailjs === "undefined") {
+    statusEl.innerHTML = "⚠️ Não foi possível carregar o serviço de e-mail (sem internet?). Suas respostas estão salvas — avise o professor.";
+    console.error("EmailJS não carregou. Conteúdo que seria enviado:\n" + body);
+    return;
+  }
+
+  emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
+  statusEl.innerHTML = "⏳ Enviando respostas ao professor...";
+
+  // envia com quebras de linha normais (\n); o template preserva via <pre>/white-space
+  emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+    student_name: currentStudent.name,
+    mc_score: grade.score,
+    mc_hits: grade.hits,
+    submitted_at: new Date().toLocaleString("pt-BR"),
+    full_answers: body,
+  }).then(
+    () => { statusEl.innerHTML = "✅ Respostas enviadas ao professor com sucesso."; },
+    (err) => { statusEl.innerHTML = "⚠️ Falha no envio. Suas respostas estão salvas — avise o professor.";
+               console.error("Erro EmailJS:", err); }
+  );
+}
+
+/* =====================================================================
+   BLOQUEIO — já enviou
+   ===================================================================== */
+(function checkLocked(){
+  const rec = localStorage.getItem(STORAGE_KEY);
+  if (rec) {
+    try {
+      const d = JSON.parse(rec);
+      document.getElementById("loginErr").textContent =
+        `Esta prova já foi enviada (${d.name}). Não é possível refazer neste navegador.`;
+    } catch(e){}
+  }
+})();
+</script>
+</body>
+</html>
